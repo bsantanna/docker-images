@@ -3,6 +3,7 @@
 # bun install cache (~100MB) never reach the final image.
 FROM bsantanna/base:latest AS build
 ENV HOME=/home/omp
+ENV REFRESHED_AT=2026-11-22
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
