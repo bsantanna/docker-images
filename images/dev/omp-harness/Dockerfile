@@ -31,8 +31,9 @@ RUN uv python install 3.13 --default
 
 # Runtime stage: omp only needs glibc, so a slim Debian replaces the JDK base.
 FROM debian:trixie-slim
+ARG NERD_FONTS_VERSION=3.5.1
 LABEL org.opencontainers.image.authors="bruno@btech.software"
-ENV REFRESHED_AT=2026-11-07
+ENV REFRESHED_AT=2026-11-29
 ENV DEBIAN_FRONTEND=noninteractive
 ENV EDITOR=vim
 ENV HOME=/home/omp
@@ -46,10 +47,20 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # CLI tools for the agent: git, curl, jq, ssh, tmux, vim. bubblewrap backs the
 # vendored security-audit sandbox. omp's embedded Bun is
 # exposed as the bun runtime and as a node-compatible shim for the vendored
-# security-audit validators. Runtime user (UID/GID 10001) and workspace; the
-# omp group can write /usr/local/bin so `omp update` can replace its binary.
+# security-audit validators. JetBrainsMono Nerd Font Mono is installed from the
+# pinned release and becomes the fontconfig default via local.conf. Runtime user
+# (UID/GID 10001) and workspace; the omp group can write /usr/local/bin so
+# `omp update` can replace its binary.
 RUN apt-get update -qq && \
-    apt-get install -yqq --no-install-recommends bubblewrap ca-certificates curl git jq openssh-client tmux vim && \
+    apt-get install -yqq --no-install-recommends bubblewrap ca-certificates curl fontconfig git jq openssh-client tmux vim && \
+    mkdir -p /usr/share/fonts/truetype/JetBrainsMonoNerdFont && \
+    for face in Regular Bold Italic BoldItalic; do \
+        curl -fsSL --retry 3 -o "/usr/share/fonts/truetype/JetBrainsMonoNerdFont/JetBrainsMonoNerdFontMono-$face.ttf" \
+            "https://raw.githubusercontent.com/ryanoasis/nerd-fonts/v${NERD_FONTS_VERSION}/patched-fonts/JetBrainsMono/Ligatures/JetBrainsMonoNerdFontMono-$face.ttf"; \
+    done && \
+    curl -fsSL --retry 3 -o /usr/share/fonts/truetype/JetBrainsMonoNerdFont/OFL.txt \
+        "https://raw.githubusercontent.com/ryanoasis/nerd-fonts/v${NERD_FONTS_VERSION}/patched-fonts/JetBrainsMono/Ligatures/OFL.txt" && \
+    fc-cache -f && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* && \
     printf '%s\n' \
@@ -71,6 +82,9 @@ RUN apt-get update -qq && \
     chown -R omp:omp /home/omp && \
     chgrp omp /usr/local/bin && \
     chmod 775 /usr/local/bin
+
+# Fontconfig aliases make the bundled Nerd Font the default for generic families.
+COPY local.conf /etc/fonts/local.conf
 
 # docker run supplies LAN_LLM_API_KEY and LANGFUSE_API_KEY through the process environment.
 COPY --from=build /usr/local/bin/omp /usr/local/bin/omp

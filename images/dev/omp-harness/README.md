@@ -42,6 +42,7 @@ The agent runs as UID `10001`. Make sure your mounted workspace is writable by t
 | JavaScript | `bun` and a `node`-compatible shim, both powered by omp's embedded Bun runtime |
 | Sandbox | `bubblewrap` |
 | Tools | `git`, `curl`, `jq`, `vim`, `tmux`, `openssh-client` |
+| Fonts | JetBrainsMono Nerd Font Mono 3.5.1, configured as the fontconfig default |
 | OS | Debian 13 (Trixie), slim |
 
 ## Tags
